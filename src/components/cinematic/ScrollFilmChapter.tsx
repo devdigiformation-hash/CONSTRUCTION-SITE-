@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { SequenceManifest } from '../../types/sequence';
 import { FrameSequencePlayer } from './FrameSequencePlayer';
 import { ArrowRight, Compass, ShieldCheck, HardHat, Layers, Building2, Sparkles } from 'lucide-react';
@@ -39,9 +39,9 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
     };
   }, []);
 
-  const handleFrameChange = (cur: number) => {
-    setActiveFrame(cur);
-  };
+  const handleFrameChange = useCallback((cur: number) => {
+    setActiveFrame(prev => (prev !== cur ? cur : prev));
+  }, []);
 
   // -------------------------------------------------------------
   // Sequence 01: Hero Widescreen Cinematic Narrative

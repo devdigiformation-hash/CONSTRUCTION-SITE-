@@ -52,7 +52,14 @@ function serveFile(filePath, res) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  // Static asset caching strategy
+  if (['.webp', '.jpg', '.jpeg', '.png', '.svg', '.woff', '.woff2', '.ttf'].includes(ext)) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (['.js', '.css'].includes(ext)) {
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+  } else {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  }
 
   res.setHeader('Content-Type', contentType);
 
