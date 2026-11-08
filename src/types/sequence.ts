@@ -5,6 +5,16 @@ export interface SequenceResolution {
 
 export type SequenceLayout = 'hero-morph' | 'split-right' | 'full-bleed' | 'expand-fullscreen';
 
+export interface CinematicSceneConfig {
+  id: string;
+  name: string;
+  frameCount: number;
+  sourceDurationSeconds: number;
+  extractionFPS: number;
+  scrollDistanceVh: string;
+  scrubEndRatio: number;
+}
+
 export interface SequenceManifest {
   id: string;
   sequenceNumber: number;

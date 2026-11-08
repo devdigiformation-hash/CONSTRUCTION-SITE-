@@ -40,10 +40,10 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
 
   const totalFrames = sequence.frames.length;
 
-  // Track currently desired target frame index
+  // Track currently desired target frame index with deterministic first-to-last mapping
   const getTargetIndex = useCallback((): number => {
-    const clamped = Math.max(0, Math.min(1, smoothProgress.current));
-    return Math.min(totalFrames - 1, Math.max(0, Math.floor(clamped * (totalFrames - 1))));
+    const safeProgress = Math.max(0, Math.min(1, smoothProgress.current));
+    return Math.min(totalFrames - 1, Math.max(0, Math.floor(safeProgress * totalFrames)));
   }, [totalFrames]);
 
   // Canvas drawing function with device-pixel-ratio scaling & object-fit: cover
@@ -251,7 +251,8 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
       // Smooth easing toward target scroll progress
       const diff = targetProgress.current - smoothProgress.current;
       if (Math.abs(diff) > 0.0005) {
-        smoothProgress.current += diff * 0.18; // smooth spring feel
+        const accel = (targetProgress.current >= 0.96 || targetProgress.current <= 0.04) ? 0.35 : 0.18;
+        smoothProgress.current += diff * accel;
       } else {
         smoothProgress.current = targetProgress.current;
       }

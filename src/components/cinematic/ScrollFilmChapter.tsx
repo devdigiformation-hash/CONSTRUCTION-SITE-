@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { SequenceManifest } from '../../types/sequence';
+import { SCENE_CONFIGS } from '../../data/sceneConfigs';
 import { FrameSequencePlayer } from './FrameSequencePlayer';
 import { ArrowRight, Compass, ShieldCheck, HardHat, Layers, Building2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,6 +15,15 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [activeFrame, setActiveFrame] = useState<number>(1);
 
+  const sceneConfig = SCENE_CONFIGS[sequence.id] || {
+    id: sequence.id,
+    frameCount: sequence.frameCount,
+    sourceDurationSeconds: sequence.durationSeconds,
+    extractionFPS: sequence.fps,
+    scrollDistanceVh: 'h-[340vh]',
+    scrubEndRatio: 0.88,
+  };
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -27,7 +37,10 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
       if (totalDist <= 0) return;
 
       const currentScroll = -rect.top;
-      const progress = Math.max(0, Math.min(1, currentScroll / totalDist));
+      // Raw 0.0 -> 1.0 progress through pinned journey
+      const rawProgress = Math.max(0, Math.min(1, currentScroll / totalDist));
+      // Calibrated progress: reaches 1.0 at scrubEndRatio (0.88), then dwells on final frame
+      const progress = Math.min(1, rawProgress / sceneConfig.scrubEndRatio);
       setScrollProgress(progress);
     };
 
@@ -37,7 +50,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, []);
+  }, [sceneConfig.scrubEndRatio]);
 
   const handleFrameChange = useCallback((cur: number) => {
     setActiveFrame(prev => (prev !== cur ? cur : prev));
@@ -48,7 +61,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   // -------------------------------------------------------------
   if (sequence.layout === 'hero-morph') {
     return (
-      <div ref={containerRef} className="relative h-[240vh] bg-buildright-navy">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
         <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden px-4 sm:px-6 lg:px-8">
           {/* Main Visual Canvas - Apple-style Pinned Visual */}
           <div
@@ -126,7 +139,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   // -------------------------------------------------------------
   if (sequence.layout === 'split-right') {
     return (
-      <div ref={containerRef} className="relative h-[220vh] bg-buildright-navy">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
         <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden py-8 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Editorial Copy Panel */}
@@ -200,7 +213,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   // -------------------------------------------------------------
   if (sequence.layout === 'full-bleed') {
     return (
-      <div ref={containerRef} className="relative h-[260vh] bg-buildright-navy">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
         <div className="sticky top-0 h-screen w-full flex items-center justify-center overflow-hidden">
           {/* Edge-to-edge Cinematic Scrollytelling Canvas */}
           <FrameSequencePlayer
@@ -267,7 +280,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
     const radiusVal = Math.max(0, 24 - scrollProgress * 24);
 
     return (
-      <div ref={containerRef} className="relative h-[230vh] bg-buildright-navy">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
         <div className="sticky top-0 h-screen w-full flex items-center justify-center overflow-hidden">
           {/* Dynamically expanding container */}
           <div
