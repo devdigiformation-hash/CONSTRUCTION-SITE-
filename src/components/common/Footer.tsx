@@ -4,10 +4,10 @@ import { ShieldCheck, Award, Leaf, Building2, MapPin, Mail, Phone, ArrowUpRight 
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-buildright-darkest border-t border-buildright-bronze/20 text-slate-400 pt-16 pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="w-full bg-buildright-darkest border-t border-buildright-bronze/20 text-slate-400 pt-16 pb-12">
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
         {/* Top Badges & Accreditations Banner */}
-        <div className="pb-12 border-b border-white/5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 text-center">
+        <div className="pb-12 border-b border-white/5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 text-center">
           <div className="flex flex-col items-center gap-2 p-3 rounded-xl glass-card">
             <ShieldCheck size={20} className="text-buildright-bronze" />
             <span className="text-xs font-semibold text-white">ISO 9001</span>
@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
                 Build<span className="text-buildright-bronze">Right</span>
               </span>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+            <p className="text-sm text-slate-400 leading-relaxed max-w-md">
               BuildRight is a preeminent British construction contractor specializing in high-specification commercial towers, structural engineering coordination, and integrated turnkey design & build projects across Greater London and the UK.
             </p>
             <div className="text-xs font-mono text-slate-500 pt-2 space-y-1">

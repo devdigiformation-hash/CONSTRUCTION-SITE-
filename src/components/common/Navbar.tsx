@@ -37,7 +37,7 @@ export const Navbar: React.FC = () => {
           : 'bg-transparent py-5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 flex items-center justify-between">
         {/* Brand Logo & Name */}
         <Link to="/" className="flex items-center gap-3 group">
           <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-buildright-bronze/40 p-0.5 bg-buildright-midnight shadow-md">

@@ -21,8 +21,8 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           2. BRITISH CREDIBILITY & ENGINEERING CAPABILITY METRICS
          ------------------------------------------------------------- */}
-      <section className="py-20 relative bg-buildright-midnight/50 border-y border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 relative bg-buildright-midnight/50 border-y border-white/5 w-full">
+        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="text-xs font-mono uppercase tracking-widest text-buildright-champagne">
               British Engineering Coordination
@@ -73,8 +73,8 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           5. THREE MANDATORY CORE SERVICE MODULES (GLASS CARDS)
          ------------------------------------------------------------- */}
-      <section className="py-24 relative bg-buildright-dark/40 border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-24 relative bg-buildright-dark/40 border-t border-white/5 w-full">
+        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
             <div className="space-y-3 max-w-2xl">
               <span className="text-xs font-mono uppercase tracking-widest text-buildright-champagne">
@@ -154,8 +154,8 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           6. PROJECT DELIVERY LIFECYCLE TIMELINE
          ------------------------------------------------------------- */}
-      <section className="py-24 relative bg-buildright-midnight/40 border-y border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-24 relative bg-buildright-midnight/40 border-y border-white/5 w-full">
+        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-mono uppercase tracking-widest text-buildright-champagne">
               Methodical Execution
@@ -245,8 +245,8 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           8. LANDMARK PORTFOLIO HIGHLIGHT (HONEST SHOWCASE)
          ------------------------------------------------------------- */}
-      <section className="py-24 relative bg-buildright-navy">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-24 relative bg-buildright-navy w-full">
+        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="space-y-3 max-w-2xl">
               <span className="text-xs font-mono uppercase tracking-widest text-buildright-champagne">

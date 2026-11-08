@@ -76,7 +76,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
           <div className="absolute inset-0 bg-gradient-to-b from-buildright-navy/60 via-transparent to-transparent pointer-events-none" />
 
           {/* Top HUD Telemetry */}
-          <div className="absolute top-6 left-6 right-6 max-w-7xl mx-auto flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-buildright-champagne/80 pointer-events-none z-10">
+          <div className="absolute top-6 left-6 right-6 max-w-[1680px] mx-auto flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-buildright-champagne/80 pointer-events-none z-10">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-buildright-lime animate-pulse" />
               <span>BUILD TELEMETRY • {sequence.routeStage}</span>
@@ -88,7 +88,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
 
           {/* Floating Brand Narrative */}
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 lg:p-14 z-10 pointer-events-none">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-end justify-between gap-6 pointer-events-auto">
+            <div className="max-w-[1680px] mx-auto flex flex-col md:flex-row items-start md:items-end justify-between gap-6 pointer-events-auto">
               <div className="max-w-2xl space-y-3">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-bronze/20 border border-buildright-bronze/40 text-buildright-champagne text-xs font-mono uppercase tracking-wider">
                   <Compass size={13} className="text-buildright-bronze" />
@@ -136,8 +136,8 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   if (sequence.layout === 'split-right') {
     return (
       <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
-        <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden py-8 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden py-8 px-4 sm:px-6 lg:px-8 xl:px-12">
+          <div className="max-w-[1680px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Editorial Copy Panel */}
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-bronze/15 border border-buildright-bronze/30 text-buildright-champagne text-xs font-mono uppercase tracking-wider">
@@ -205,12 +205,12 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   }
 
   // -------------------------------------------------------------
-  // Sequence 03: The Building Assembles — Compact Showcase (Visibly Smaller)
+  // Sequence 03: The Building Assembles — Compact Showcase (Contained Frame)
   // -------------------------------------------------------------
   if (sequence.layout === 'full-bleed') {
     return (
-      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
-        <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden px-4 sm:px-6">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy w-full`}>
+        <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden px-4 sm:px-6 lg:px-8">
           {/* Chapter Header Above Video */}
           <div className="text-center mb-2 sm:mb-3 max-w-2xl px-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-xs font-mono uppercase tracking-widest backdrop-blur-md">
@@ -222,8 +222,8 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
             </h2>
           </div>
 
-          {/* Compact Sized Video Card — Distinctly Smaller & Centered */}
-          <div className="relative w-full max-w-3xl h-[42vh] sm:h-[46vh] max-h-[380px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
+          {/* Individual Cinematic Media Container (Contained Sizing Only) */}
+          <div className="relative w-full max-w-4xl h-[42vh] sm:h-[46vh] max-h-[400px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
             <FrameSequencePlayer
               sequence={sequence}
               progress={scrollProgress}
@@ -238,9 +238,9 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
             </div>
           </div>
 
-          {/* Milestone Information Below Video */}
-          <div className="mt-2.5 sm:mt-3 w-full max-w-3xl">
-            <div className="glass-panel p-3 sm:p-3.5 rounded-xl border border-buildright-bronze/30 shadow-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          {/* Milestone Information Below Video (Responsive Card) */}
+          <div className="mt-2.5 sm:mt-3 w-full max-w-4xl lg:max-w-5xl px-2 sm:px-0">
+            <div className="glass-panel p-3.5 sm:p-4 rounded-xl border border-buildright-bronze/30 shadow-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="text-xs font-mono text-buildright-champagne uppercase tracking-wider flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-buildright-gold animate-pulse" />
@@ -270,12 +270,12 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   }
 
   // -------------------------------------------------------------
-  // Sequence 04: Drone Reveal & Architectural Legacy — Compact Showcase (Visibly Smaller)
+  // Sequence 04: Drone Reveal & Architectural Legacy — Compact Showcase (Contained Frame)
   // -------------------------------------------------------------
   if (sequence.layout === 'expand-fullscreen') {
     return (
-      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
-        <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden px-4 sm:px-6">
+      <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy w-full`}>
+        <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden px-4 sm:px-6 lg:px-8">
           {/* Chapter Header Above Video */}
           <div className="text-center mb-2 sm:mb-3 max-w-2xl px-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-xs font-mono uppercase tracking-widest backdrop-blur-md">
@@ -287,8 +287,8 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
             </h2>
           </div>
 
-          {/* Compact Sized Video Card — Distinctly Smaller & Centered */}
-          <div className="relative w-full max-w-3xl h-[42vh] sm:h-[46vh] max-h-[380px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
+          {/* Individual Cinematic Media Container (Contained Sizing Only) */}
+          <div className="relative w-full max-w-4xl h-[42vh] sm:h-[46vh] max-h-[400px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
             <FrameSequencePlayer
               sequence={sequence}
               progress={scrollProgress}
@@ -303,17 +303,17 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
             </div>
           </div>
 
-          {/* Specification Callouts & CTA Below Video */}
-          <div className="mt-2.5 sm:mt-3 w-full max-w-3xl flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-slate-300 max-w-sm hidden sm:block">
+          {/* Specification Callouts & CTA Below Video (Responsive Card) */}
+          <div className="mt-2.5 sm:mt-3 w-full max-w-4xl lg:max-w-5xl px-2 sm:px-0 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-xs text-slate-300 max-w-md hidden sm:block">
               {sequence.subhead}
             </p>
             <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-              <div className="px-3 py-1.5 rounded-lg glass-panel border border-buildright-bronze/30 text-center min-w-[90px]">
+              <div className="px-3.5 py-1.5 rounded-lg glass-panel border border-buildright-bronze/30 text-center min-w-[95px]">
                 <div className="text-sm font-bold font-display text-buildright-champagne">42 Storeys</div>
                 <div className="text-[9px] font-mono text-slate-400 uppercase">River Profile</div>
               </div>
-              <div className="px-3 py-1.5 rounded-lg glass-panel border border-buildright-bronze/30 text-center min-w-[90px]">
+              <div className="px-3.5 py-1.5 rounded-lg glass-panel border border-buildright-bronze/30 text-center min-w-[95px]">
                 <div className="text-sm font-bold font-display text-buildright-lime">BREEAM</div>
                 <div className="text-[9px] font-mono text-slate-400 uppercase">Outstanding</div>
               </div>
