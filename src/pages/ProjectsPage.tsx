@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Layers, CheckCircle2, ArrowRight, Compass, ShieldCheck, ExternalLink } from 'lucide-react';
 
@@ -20,6 +20,15 @@ interface ProjectItem {
 export const ProjectsPage: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedProject(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject]);
 
   const projects: ProjectItem[] = [
     {
@@ -247,10 +256,21 @@ export const ProjectsPage: React.FC = () => {
 
       {/* Modal Dialog for Project Detail View */}
       {selectedProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
-          <div className="glass-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 border border-buildright-bronze/40 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
+          onClick={() => setSelectedProject(null)}
+        >
+          <div
+            className="glass-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 border border-buildright-bronze/40 relative shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setSelectedProject(null)}
+              aria-label="Close project details"
               className="absolute top-6 right-6 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10"
             >
               ✕
@@ -260,11 +280,11 @@ export const ProjectsPage: React.FC = () => {
               <span className="text-xs font-mono text-buildright-champagne uppercase">
                 {selectedProject.categoryLabel} • {selectedProject.location}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white">
+              <h2 id="project-modal-title" className="text-2xl sm:text-3xl font-display font-bold text-white pr-8">
                 {selectedProject.title}
               </h2>
 
-              <div className="h-60 rounded-2xl overflow-hidden border border-white/10 my-4">
+              <div className="h-52 sm:h-60 rounded-2xl overflow-hidden border border-white/10 my-4">
                 <img
                   src={selectedProject.image}
                   alt={selectedProject.title}
@@ -276,7 +296,7 @@ export const ProjectsPage: React.FC = () => {
                 {selectedProject.description}
               </p>
 
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-white/10 text-center">
                 <div className="p-3 rounded-xl bg-buildright-midnight">
                   <div className="text-[10px] text-slate-400 font-mono">HEIGHT / EXTENT</div>
                   <div className="text-sm font-bold text-white">{selectedProject.storeys}</div>

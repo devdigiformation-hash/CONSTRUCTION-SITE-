@@ -12,7 +12,7 @@ export const RefurbishmentFitOutPage: React.FC = () => {
     },
     {
       q: "How does BuildRight minimize disturbance to existing tenants in occupied buildings?",
-      a: "We deploy strict live-environment protocols: acoustic acoustic enclosures around demolition zones, noisy-works curfews, dedicated freight elevator booking windows, and negative-pressure air scrubbers to contain particulate dust."
+      a: "We deploy strict live-environment protocols: acoustic enclosures around demolition zones, noisy-works curfews, dedicated freight elevator booking windows, and negative-pressure air scrubbers to contain particulate dust."
     },
     {
       q: "Can BuildRight perform structural modifications to existing concrete and steel buildings?",

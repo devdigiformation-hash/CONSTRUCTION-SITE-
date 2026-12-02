@@ -1,7 +1,12 @@
 ﻿node_modules
 dist
+.vercel
 1
 2
 3
 4
 *.mp4
+*.zip
+desktop.ini
+WhatsApp Image *.jpeg
+downloaded_poster3.webp

@@ -9,7 +9,7 @@ interface FrameSequencePlayerProps {
 }
 
 const MAX_CONCURRENT_REQUESTS = 4;
-const PRELOAD_WINDOW_SIZE = 6;
+const PRELOAD_WINDOW_SIZE = 5;
 
 export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   sequence,
@@ -25,7 +25,7 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   const inFlightRequests = useRef<Set<number>>(new Set());
   const lastRenderedIndex = useRef<number>(-1);
 
-  // Keep latest onFrameChange callback in a ref to decouple telemetry from rendering
+  // Keep latest callbacks/helpers in refs for async loaders
   const onFrameChangeRef = useRef(onFrameChange);
   useEffect(() => {
     onFrameChangeRef.current = onFrameChange;
@@ -37,14 +37,20 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   const prevProgress = useRef<number>(progress);
   const scrollDirection = useRef<'forward' | 'backward'>('forward');
   const rafId = useRef<number | null>(null);
+  const startAnimationRef = useRef<() => void>(() => {});
+  const updatePreloadWindowRef = useRef<() => void>(() => {});
 
   const totalFrames = sequence.frames.length;
 
-  // Track currently desired target frame index with deterministic first-to-last mapping
-  const getTargetIndex = useCallback((): number => {
-    const safeProgress = Math.max(0, Math.min(1, smoothProgress.current));
+  const progressToIndex = useCallback((value: number): number => {
+    const safeProgress = Math.max(0, Math.min(1, value));
     return Math.min(totalFrames - 1, Math.max(0, Math.floor(safeProgress * totalFrames)));
   }, [totalFrames]);
+
+  // Track currently desired target frame index with deterministic first-to-last mapping
+  const getTargetIndex = useCallback((): number => {
+    return progressToIndex(smoothProgress.current);
+  }, [progressToIndex]);
 
   // Canvas drawing function with device-pixel-ratio scaling & object-fit: cover
   const drawFrame = useCallback((frameIndex: number) => {
@@ -110,7 +116,6 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
 
     inFlightRequests.current.add(index);
     const img = new Image();
-    img.src = sequence.frames[index];
 
     const finalize = () => {
       inFlightRequests.current.delete(index);
@@ -122,15 +127,21 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
           drawFrame(index);
         }
       }
+      // Continue draining lookahead window and ensure settled frames render
+      updatePreloadWindowRef.current();
+      startAnimationRef.current();
     };
 
     if (typeof img.decode === 'function') {
+      img.src = sequence.frames[index];
       img.decode().then(finalize).catch(finalize);
     } else {
       img.onload = finalize;
       img.onerror = () => {
         inFlightRequests.current.delete(index);
+        updatePreloadWindowRef.current();
       };
+      img.src = sequence.frames[index];
     }
   }, [sequence.frames, totalFrames, getTargetIndex, drawFrame]);
 
@@ -138,21 +149,23 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   const updatePreloadWindow = useCallback(() => {
     if (inFlightRequests.current.size >= MAX_CONCURRENT_REQUESTS) return;
 
-    const targetIdx = getTargetIndex();
+    // When jumping far, prioritize the destination scroll frame instead of transient midpoints
+    const isLargeJump = Math.abs(targetProgress.current - smoothProgress.current) > 0.15;
+    const anchorIdx = isLargeJump
+      ? progressToIndex(targetProgress.current)
+      : getTargetIndex();
     const isForward = scrollDirection.current === 'forward';
 
-    // Priority list: target frame -> forward lookahead -> backward lookbehind
+    // Priority list: anchor frame -> directional lookahead -> lookbehind
     const queue: number[] = [];
 
-    // 1. Target frame itself
-    if (!imageCache.current.has(targetIdx)) {
-      queue.push(targetIdx);
+    if (!imageCache.current.has(anchorIdx)) {
+      queue.push(anchorIdx);
     }
 
-    // 2. Sliding window lookahead based on scroll direction
     for (let offset = 1; offset <= PRELOAD_WINDOW_SIZE; offset++) {
-      const primaryIdx = isForward ? targetIdx + offset : targetIdx - offset;
-      const secondaryIdx = isForward ? targetIdx - offset : targetIdx + offset;
+      const primaryIdx = isForward ? anchorIdx + offset : anchorIdx - offset;
+      const secondaryIdx = isForward ? anchorIdx - offset : anchorIdx + offset;
 
       if (primaryIdx >= 0 && primaryIdx < totalFrames && !imageCache.current.has(primaryIdx)) {
         queue.push(primaryIdx);
@@ -162,71 +175,170 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
       }
     }
 
-    // Dispatch requests within concurrency limits
     for (const idx of queue) {
       if (inFlightRequests.current.size >= MAX_CONCURRENT_REQUESTS) break;
       requestFrame(idx);
     }
-  }, [getTargetIndex, totalFrames, requestFrame]);
+  }, [getTargetIndex, progressToIndex, totalFrames, requestFrame]);
+
+  useEffect(() => {
+    updatePreloadWindowRef.current = updatePreloadWindow;
+  }, [updatePreloadWindow]);
 
   // Initial mount & sequence setup (runs ONLY when sequence.id changes)
   useEffect(() => {
     let isCancelled = false;
+    let isNearViewport = sequence.sequenceNumber === 1;
+    let idleScheduled = false;
+    let idleHandle: number | null = null;
+    let observer: IntersectionObserver | null = null;
+    let nextIdleIdx = 1;
+
+    lastRenderedIndex.current = -1;
 
     // Load Frame 0 immediately
     const firstImg = new Image();
-    firstImg.src = sequence.frames[0];
     firstImg.onload = () => {
       if (isCancelled) return;
       imageCache.current.set(0, firstImg);
-      // ONLY draw Frame 0 if no valid frame has been rendered yet
       if (lastRenderedIndex.current === -1) {
         drawFrame(0);
       }
-      // Populate initial lookahead window
       updatePreloadWindow();
     };
+    firstImg.src = sequence.frames[0];
 
-    // Background idle loader: lazily load remaining frames during browser idle periods
-    let idleHandle: number | null = null;
-    let nextIdleIdx = 1;
-
-    const idlePreload = () => {
-      if (isCancelled) return;
-      if (nextIdleIdx < totalFrames) {
-        if (!imageCache.current.has(nextIdleIdx) && inFlightRequests.current.size < 2) {
-          requestFrame(nextIdleIdx);
-        }
-        nextIdleIdx++;
-        if ('requestIdleCallback' in window) {
-          idleHandle = (window as any).requestIdleCallback(idlePreload, { timeout: 100 });
-        } else {
-          idleHandle = window.setTimeout(idlePreload, 50);
-        }
+    const scheduleIdleStep = (delay: number) => {
+      if (isCancelled || idleScheduled || !isNearViewport || nextIdleIdx >= totalFrames) return;
+      idleScheduled = true;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(idlePreload, { timeout: delay });
+      } else {
+        idleHandle = window.setTimeout(idlePreload, delay);
       }
     };
 
-    if ('requestIdleCallback' in window) {
-      idleHandle = (window as any).requestIdleCallback(idlePreload, { timeout: 500 });
+    const idlePreload = () => {
+      idleScheduled = false;
+      idleHandle = null;
+      if (isCancelled || !isNearViewport) return;
+
+      while (nextIdleIdx < totalFrames && imageCache.current.has(nextIdleIdx)) {
+        nextIdleIdx++;
+      }
+
+      if (nextIdleIdx < totalFrames) {
+        // Only run background idle preload when user-priority slots are free
+        if (inFlightRequests.current.size === 0) {
+          requestFrame(nextIdleIdx);
+          nextIdleIdx++;
+        }
+        scheduleIdleStep(120);
+      }
+    };
+
+    const canvasEl = canvasRef.current;
+    if (!canvasEl || typeof IntersectionObserver === 'undefined') {
+      isNearViewport = true;
+      scheduleIdleStep(200);
     } else {
-      idleHandle = window.setTimeout(idlePreload, 200);
+      observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting);
+          isNearViewport = visible;
+          if (visible) {
+            scheduleIdleStep(sequence.sequenceNumber === 1 ? 150 : 250);
+          }
+        },
+        { rootMargin: '80% 0px' }
+      );
+      observer.observe(canvasEl);
+      if (sequence.sequenceNumber === 1) {
+        scheduleIdleStep(150);
+      }
     }
 
     return () => {
       isCancelled = true;
-      if (idleHandle) {
-        if ('cancelIdleCallback' in window) {
-          (window as any).cancelIdleCallback(idleHandle);
+      observer?.disconnect();
+      if (idleHandle !== null) {
+        if (typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(idleHandle);
         } else {
-          clearTimeout(idleHandle);
+          window.clearTimeout(idleHandle);
         }
       }
-      // Clear cache ONLY when unmounting or switching to a completely different sequence
       imageCache.current.clear();
       inFlightRequests.current.clear();
-      if (rafId.current) cancelAnimationFrame(rafId.current);
+      if (rafId.current !== null) {
+        cancelAnimationFrame(rafId.current);
+        rafId.current = null;
+      }
     };
-  }, [sequence.id, drawFrame, totalFrames, requestFrame, updatePreloadWindow]);
+  }, [sequence.id, sequence.frames, sequence.sequenceNumber, drawFrame, totalFrames, requestFrame, updatePreloadWindow]);
+
+  // Smooth on-demand LERP animation loop: stops automatically when settled
+  useEffect(() => {
+    let active = true;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const tick = () => {
+      rafId.current = null;
+      if (!active) return;
+
+      const diff = targetProgress.current - smoothProgress.current;
+      const absDiff = Math.abs(diff);
+      const isSettling = !prefersReducedMotion && absDiff > 0.0005;
+
+      if (isSettling) {
+        const accel =
+          absDiff > 0.2
+            ? 0.45
+            : targetProgress.current >= 0.96 || targetProgress.current <= 0.04
+              ? 0.35
+              : 0.18;
+        smoothProgress.current += diff * accel;
+      } else {
+        smoothProgress.current = targetProgress.current;
+      }
+
+      const targetIndex = getTargetIndex();
+
+      if (targetIndex !== lastRenderedIndex.current) {
+        if (imageCache.current.has(targetIndex)) {
+          drawFrame(targetIndex);
+        } else if (absDiff <= 0.15) {
+          // Avoid wasting HTTP slots on intermediate frames skipped during large jumps
+          requestFrame(targetIndex);
+        }
+      }
+
+      if (isSettling) {
+        rafId.current = requestAnimationFrame(tick);
+      }
+    };
+
+    const startAnimation = () => {
+      if (!active || rafId.current !== null) return;
+      rafId.current = requestAnimationFrame(tick);
+    };
+
+    startAnimationRef.current = startAnimation;
+    startAnimation();
+
+    return () => {
+      active = false;
+      startAnimationRef.current = () => {};
+      if (rafId.current !== null) {
+        cancelAnimationFrame(rafId.current);
+        rafId.current = null;
+      }
+    };
+  }, [drawFrame, getTargetIndex, requestFrame]);
 
   // Keep targetProgress updated with external scroll
   useEffect(() => {
@@ -239,47 +351,10 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
     prevProgress.current = clampedProgress;
     targetProgress.current = clampedProgress;
     updatePreloadWindow();
+    startAnimationRef.current();
   }, [progress, updatePreloadWindow]);
 
-  // Smooth LERP animation loop: smoothly interpolates frame progress on scroll
-  useEffect(() => {
-    let active = true;
-
-    const tick = () => {
-      if (!active) return;
-
-      // Smooth easing toward target scroll progress
-      const diff = targetProgress.current - smoothProgress.current;
-      if (Math.abs(diff) > 0.0005) {
-        const accel = (targetProgress.current >= 0.96 || targetProgress.current <= 0.04) ? 0.35 : 0.18;
-        smoothProgress.current += diff * accel;
-      } else {
-        smoothProgress.current = targetProgress.current;
-      }
-
-      const targetIndex = getTargetIndex();
-
-      if (targetIndex !== lastRenderedIndex.current) {
-        if (imageCache.current.has(targetIndex)) {
-          drawFrame(targetIndex);
-        } else {
-          // Frame not yet in cache: prioritize loading it immediately
-          requestFrame(targetIndex);
-        }
-      }
-
-      rafId.current = requestAnimationFrame(tick);
-    };
-
-    rafId.current = requestAnimationFrame(tick);
-
-    return () => {
-      active = false;
-      if (rafId.current) cancelAnimationFrame(rafId.current);
-    };
-  }, [drawFrame, getTargetIndex, requestFrame]);
-
-  // Window resize handler
+  // Window & container resize handler
   useEffect(() => {
     const handleResize = () => {
       if (lastRenderedIndex.current >= 0) {
@@ -288,7 +363,17 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
     };
 
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const canvasEl = canvasRef.current;
+    let resizeObserver: ResizeObserver | null = null;
+    if (canvasEl && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(canvasEl);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
+    };
   }, [drawFrame]);
 
   return (

@@ -19,7 +19,7 @@ export const CommercialConstructionPage: React.FC = () => {
       a: "Yes. We incorporate low-carbon Cemfree/GGBS concrete mixes, recycled structural steel, photovoltaic canopies, and strict site waste diversion targets to satisfy rigorous BREEAM and WELL building standards."
     },
     {
-      q: "How are crane and logistics logistics managed on congested urban sites?",
+      q: "How are crane and site logistics managed on congested urban sites?",
       a: "We develop 4D logistics simulations detailing crane radius oversailing agreements, timed delivery booking systems, and out-of-hours concrete pours in strict collaboration with Transport for London (TfL) and local borough councils."
     }
   ];

@@ -23,6 +23,18 @@ export const Navbar: React.FC = () => {
     setServicesDropdown(false);
   }, [location.pathname]);
 
+  // Close menus on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setServicesDropdown(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const isActive = (path: string) => {
     if (path === '/' && location.pathname === '/') return true;
     if (path !== '/' && location.pathname.startsWith(path)) return true;
@@ -75,18 +87,38 @@ export const Navbar: React.FC = () => {
             className="relative"
             onMouseEnter={() => setServicesDropdown(true)}
             onMouseLeave={() => setServicesDropdown(false)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setServicesDropdown(false);
+              }
+            }}
           >
-            <Link
-              to="/services"
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-                isActive('/services')
-                  ? 'text-white bg-white/5 border border-buildright-bronze/30'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <span>Services</span>
-              <ChevronDown size={14} className={`transition-transform duration-200 ${servicesDropdown ? 'rotate-180' : ''}`} />
-            </Link>
+            <div className="flex items-center">
+              <Link
+                to="/services"
+                onFocus={() => setServicesDropdown(true)}
+                className={`pl-3 pr-1.5 py-2 rounded-l-lg text-sm font-medium transition-colors ${
+                  isActive('/services')
+                    ? 'text-white bg-white/5 border-y border-l border-buildright-bronze/30'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                Services
+              </Link>
+              <button
+                type="button"
+                onClick={() => setServicesDropdown((prev) => !prev)}
+                aria-label="Toggle Services Menu"
+                aria-expanded={servicesDropdown}
+                className={`pl-1 pr-2.5 py-2.5 rounded-r-lg text-sm font-medium transition-colors ${
+                  isActive('/services')
+                    ? 'text-white bg-white/5 border-y border-r border-buildright-bronze/30'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <ChevronDown size={14} className={`transition-transform duration-200 ${servicesDropdown ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
 
             {servicesDropdown && (
               <div className="absolute top-full left-0 mt-1 w-72 rounded-2xl glass-panel border border-buildright-bronze/30 shadow-2xl p-2 z-50">
@@ -198,9 +230,11 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Menu Button */}
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="md:hidden p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition-colors border border-white/10"
           aria-label="Toggle Navigation Menu"
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -208,7 +242,7 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
-        <div className="md:hidden glass-panel border-b border-buildright-bronze/25 px-4 pt-3 pb-6 mt-3 space-y-3">
+        <div className="md:hidden glass-panel border-b border-buildright-bronze/25 px-4 pt-3 pb-6 mt-3 space-y-3 max-h-[calc(100vh-80px)] overflow-y-auto">
           <Link
             to="/"
             className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5"

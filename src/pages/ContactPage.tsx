@@ -8,12 +8,13 @@ export const ContactPage: React.FC = () => {
     email: '',
     phone: '',
     service: 'commercial-construction',
-    projectValue: '20m-50m',
+    projectValue: '15m-30m',
     postcode: '',
     message: ''
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [referenceId, setReferenceId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = () => {
@@ -35,6 +36,7 @@ export const ContactPage: React.FC = () => {
     }
 
     setErrors({});
+    setReferenceId(`BR-TND-${Math.floor(100000 + Math.random() * 900000)}`);
     setSubmitted(true);
   };
 
@@ -146,19 +148,20 @@ export const ContactPage: React.FC = () => {
                     Thank you, <span className="text-white font-semibold">{formData.name}</span>. Your project parameters for <span className="text-white font-semibold">{formData.company}</span> have been routed to our Senior Estimating Director.
                   </p>
                   <div className="p-4 rounded-xl bg-buildright-midnight border border-white/5 text-xs font-mono text-slate-400 max-w-md mx-auto">
-                    REFERENCE: BR-TND-{Math.floor(100000 + Math.random() * 900000)} • LOGGED FOR REVIEW
+                    REFERENCE: {referenceId} • LOGGED FOR REVIEW
                   </div>
                   <div className="pt-4">
                     <button
                       onClick={() => {
                         setSubmitted(false);
+                        setReferenceId('');
                         setFormData({
                           name: '',
                           company: '',
                           email: '',
                           phone: '',
                           service: 'commercial-construction',
-                          projectValue: '20m-50m',
+                          projectValue: '15m-30m',
                           postcode: '',
                           message: ''
                         });
