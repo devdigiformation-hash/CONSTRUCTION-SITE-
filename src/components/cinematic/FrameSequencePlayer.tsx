@@ -8,9 +8,9 @@ interface FrameSequencePlayerProps {
   onFrameChange?: (currentFrame: number, totalFrames: number) => void;
 }
 
-const MAX_CONCURRENT_REQUESTS = 4;
-const MAX_URGENT_REQUESTS = 6;
-const PRELOAD_WINDOW_SIZE = 5;
+const MAX_CONCURRENT_REQUESTS = 3;
+const MAX_URGENT_REQUESTS = 8;
+const PRELOAD_WINDOW_SIZE = 3;
 
 export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   sequence,
