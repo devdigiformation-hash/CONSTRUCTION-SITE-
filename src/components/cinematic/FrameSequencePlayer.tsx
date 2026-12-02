@@ -9,6 +9,7 @@ interface FrameSequencePlayerProps {
 }
 
 const MAX_CONCURRENT_REQUESTS = 4;
+const MAX_URGENT_REQUESTS = 6;
 const PRELOAD_WINDOW_SIZE = 5;
 
 export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
@@ -39,6 +40,7 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   const rafId = useRef<number | null>(null);
   const startAnimationRef = useRef<() => void>(() => {});
   const updatePreloadWindowRef = useRef<() => void>(() => {});
+  const isNearViewportRef = useRef<boolean>(sequence.sequenceNumber === 1);
 
   const totalFrames = sequence.frames.length;
 
@@ -108,11 +110,12 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   }, [totalFrames]);
 
   // Request a specific frame with decode offloading and deduplication
-  const requestFrame = useCallback((index: number) => {
+  const requestFrame = useCallback((index: number, urgent = false) => {
     if (index < 0 || index >= totalFrames) return;
     if (imageCache.current.has(index)) return;
     if (inFlightRequests.current.has(index)) return;
-    if (inFlightRequests.current.size >= MAX_CONCURRENT_REQUESTS) return;
+    const limit = urgent ? MAX_URGENT_REQUESTS : MAX_CONCURRENT_REQUESTS;
+    if (inFlightRequests.current.size >= limit) return;
 
     inFlightRequests.current.add(index);
     const img = new Image();
@@ -147,8 +150,6 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
 
   // Managed Sliding-Window Priority Preloader
   const updatePreloadWindow = useCallback(() => {
-    if (inFlightRequests.current.size >= MAX_CONCURRENT_REQUESTS) return;
-
     // When jumping far, prioritize the destination scroll frame instead of transient midpoints
     const isLargeJump = Math.abs(targetProgress.current - smoothProgress.current) > 0.15;
     const anchorIdx = isLargeJump
@@ -156,12 +157,14 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
       : getTargetIndex();
     const isForward = scrollDirection.current === 'forward';
 
-    // Priority list: anchor frame -> directional lookahead -> lookbehind
-    const queue: number[] = [];
-
+    // Always allow the immediate target frame an urgent slot so scrubbing never stalls
     if (!imageCache.current.has(anchorIdx)) {
-      queue.push(anchorIdx);
+      requestFrame(anchorIdx, true);
     }
+
+    if (inFlightRequests.current.size >= MAX_CONCURRENT_REQUESTS) return;
+
+    const queue: number[] = [];
 
     for (let offset = 1; offset <= PRELOAD_WINDOW_SIZE; offset++) {
       const primaryIdx = isForward ? anchorIdx + offset : anchorIdx - offset;
@@ -188,7 +191,7 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
   // Initial mount & sequence setup (runs ONLY when sequence.id changes)
   useEffect(() => {
     let isCancelled = false;
-    let isNearViewport = sequence.sequenceNumber === 1;
+    isNearViewportRef.current = sequence.sequenceNumber === 1;
     let idleScheduled = false;
     let idleHandle: number | null = null;
     let observer: IntersectionObserver | null = null;
@@ -204,12 +207,15 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
       if (lastRenderedIndex.current === -1) {
         drawFrame(0);
       }
-      updatePreloadWindow();
+      // Only preload lookahead frames on load if this chapter is near the viewport
+      if (isNearViewportRef.current) {
+        updatePreloadWindow();
+      }
     };
     firstImg.src = sequence.frames[0];
 
     const scheduleIdleStep = (delay: number) => {
-      if (isCancelled || idleScheduled || !isNearViewport || nextIdleIdx >= totalFrames) return;
+      if (isCancelled || idleScheduled || !isNearViewportRef.current || nextIdleIdx >= totalFrames) return;
       idleScheduled = true;
       if (typeof window.requestIdleCallback === 'function') {
         idleHandle = window.requestIdleCallback(idlePreload, { timeout: delay });
@@ -221,7 +227,7 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
     const idlePreload = () => {
       idleScheduled = false;
       idleHandle = null;
-      if (isCancelled || !isNearViewport) return;
+      if (isCancelled || !isNearViewportRef.current) return;
 
       while (nextIdleIdx < totalFrames && imageCache.current.has(nextIdleIdx)) {
         nextIdleIdx++;
@@ -239,14 +245,15 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
 
     const canvasEl = canvasRef.current;
     if (!canvasEl || typeof IntersectionObserver === 'undefined') {
-      isNearViewport = true;
+      isNearViewportRef.current = true;
       scheduleIdleStep(200);
     } else {
       observer = new IntersectionObserver(
         (entries) => {
           const visible = entries.some((entry) => entry.isIntersecting);
-          isNearViewport = visible;
+          isNearViewportRef.current = visible;
           if (visible) {
+            updatePreloadWindowRef.current();
             scheduleIdleStep(sequence.sequenceNumber === 1 ? 150 : 250);
           }
         },
@@ -312,8 +319,8 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
         if (imageCache.current.has(targetIndex)) {
           drawFrame(targetIndex);
         } else if (absDiff <= 0.15) {
-          // Avoid wasting HTTP slots on intermediate frames skipped during large jumps
-          requestFrame(targetIndex);
+          // Urgent fetch for the active frame; avoid wasting slots on far intermediate jump frames
+          requestFrame(targetIndex, true);
         }
       }
 
@@ -350,7 +357,9 @@ export const FrameSequencePlayer: React.FC<FrameSequencePlayerProps> = ({
     }
     prevProgress.current = clampedProgress;
     targetProgress.current = clampedProgress;
-    updatePreloadWindow();
+    if (isNearViewportRef.current || clampedProgress > 0) {
+      updatePreloadWindow();
+    }
     startAnimationRef.current();
   }, [progress, updatePreloadWindow]);
 
