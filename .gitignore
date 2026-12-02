@@ -10,3 +10,6 @@ dist
 desktop.ini
 WhatsApp Image *.jpeg
 downloaded_poster3.webp
+
+.vercel
+.env*
