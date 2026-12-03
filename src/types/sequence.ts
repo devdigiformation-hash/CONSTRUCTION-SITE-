@@ -29,9 +29,12 @@ export interface SequenceManifest {
   frameCount: number;
   originalResolution: SequenceResolution;
   optimizedResolution: SequenceResolution;
+  mobileResolution?: SequenceResolution;
   fps: number;
   durationSeconds: number;
   poster: string;
+  mobilePoster?: string;
   frames: string[];
+  mobileFrames?: string[];
   originalFrameTemplate: string;
 }

@@ -10,9 +10,18 @@ interface ScrollFilmChapterProps {
   index: number;
 }
 
+const NEXT_SEQUENCE_MAP: Record<string, string | undefined> = {
+  'seq-01': 'seq-02',
+  'seq-02': 'seq-03',
+  'seq-03': 'seq-04',
+  'seq-04': undefined,
+};
+
 export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const progressRef = useRef<number>(0);
+  const wakeupRef = useRef<(() => void) | null>(null);
+  const [phaseIndex, setPhaseIndex] = useState<0 | 1 | 2>(0);
   const [activeFrame, setActiveFrame] = useState<number>(1);
 
   const sceneConfig = SCENE_CONFIGS[sequence.id] || {
@@ -23,6 +32,12 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
     scrollDistanceVh: 'h-[340vh]',
     scrubEndRatio: 0.88,
   };
+
+  const nextSequenceId = NEXT_SEQUENCE_MAP[sequence.id];
+
+  const registerWakeup = useCallback((fn: (() => void) | null) => {
+    wakeupRef.current = fn;
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -37,11 +52,18 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
       if (totalDist <= 0) return;
 
       const currentScroll = -rect.top;
-      // Raw 0.0 -> 1.0 progress through pinned journey
       const rawProgress = Math.max(0, Math.min(1, currentScroll / totalDist));
-      // Calibrated progress: reaches 1.0 at scrubEndRatio (0.88), then dwells on final frame
       const progress = Math.min(1, rawProgress / sceneConfig.scrubEndRatio);
-      setScrollProgress(prev => (Math.abs(prev - progress) > 0.0001 ? progress : prev));
+
+      if (Math.abs(progressRef.current - progress) > 0.0001) {
+        progressRef.current = progress;
+        wakeupRef.current?.();
+      }
+
+      if (sequence.layout === 'full-bleed') {
+        const nextPhase: 0 | 1 | 2 = progress < 0.35 ? 0 : progress < 0.75 ? 1 : 2;
+        setPhaseIndex((prev) => (prev !== nextPhase ? nextPhase : prev));
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -52,10 +74,10 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
     };
-  }, [sceneConfig.scrubEndRatio]);
+  }, [sceneConfig.scrubEndRatio, sequence.layout]);
 
   const handleFrameChange = useCallback((cur: number) => {
-    setActiveFrame(prev => (prev !== cur ? cur : prev));
+    setActiveFrame((prev) => (prev !== cur ? cur : prev));
   }, []);
 
   // -------------------------------------------------------------
@@ -65,10 +87,11 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
     return (
       <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
         <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex items-center justify-center overflow-hidden">
-          {/* Full-Width Edge-to-Edge Cinematic Canvas (100vw / 100vh) */}
           <FrameSequencePlayer
             sequence={sequence}
-            progress={scrollProgress}
+            progressRef={progressRef}
+            registerWakeup={registerWakeup}
+            nextSequenceId={nextSequenceId}
             onFrameChange={handleFrameChange}
             className="w-full h-full"
           />
@@ -77,8 +100,8 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
           <div className="absolute inset-0 bg-gradient-to-t from-buildright-navy via-buildright-navy/30 to-buildright-navy/60 pointer-events-none" />
           <div className="absolute inset-0 bg-gradient-to-b from-buildright-navy/70 via-transparent to-transparent pointer-events-none" />
 
-          {/* Top HUD Telemetry (positioned cleanly below fixed navbar) */}
-          <div className="absolute top-[90px] sm:top-[96px] inset-x-4 sm:inset-x-6 lg:inset-x-8 xl:inset-x-12 max-w-[1680px] mx-auto flex items-center justify-between gap-3 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-buildright-champagne/90 pointer-events-none z-10">
+          {/* Top HUD Telemetry (clears fixed navbar; hidden on ultra-short landscape phones) */}
+          <div className="[@media(max-height:500px)]:hidden absolute top-[90px] sm:top-[96px] inset-x-4 sm:inset-x-6 lg:inset-x-8 xl:inset-x-12 max-w-[1680px] mx-auto flex items-center justify-between gap-3 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-buildright-champagne/90 pointer-events-none z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-navy/65 backdrop-blur-md border border-white/10 min-w-0 max-w-full">
               <span className="w-2 h-2 rounded-full bg-buildright-lime animate-pulse shrink-0" />
               <span className="truncate">BUILD TELEMETRY • {sequence.routeStage}</span>
@@ -89,17 +112,17 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
           </div>
 
           {/* Floating Brand Narrative */}
-          <div className="absolute inset-x-0 bottom-0 p-5 pb-12 sm:p-10 sm:pb-14 lg:p-14 lg:pb-16 z-10 pointer-events-none">
+          <div className="absolute inset-x-0 bottom-0 p-5 pb-12 sm:p-10 sm:pb-14 lg:p-14 lg:pb-16 [@media(max-height:500px)]:p-4 [@media(max-height:500px)]:pb-9 z-10 pointer-events-none">
             <div className="max-w-[1680px] mx-auto flex flex-col md:flex-row items-start md:items-end justify-between gap-4 sm:gap-6 pointer-events-auto">
-              <div className="max-w-2xl space-y-2.5 sm:space-y-3">
+              <div className="max-w-2xl space-y-2 sm:space-y-3">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-bronze/20 border border-buildright-bronze/40 text-buildright-champagne text-xs font-mono uppercase tracking-wider">
                   <Compass size={13} className="text-buildright-bronze" />
                   <span>Act I • Site Inception</span>
                 </div>
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold text-white tracking-tight leading-tight drop-shadow-md">
+                <h1 className="text-3xl sm:text-5xl lg:text-6xl [@media(max-height:500px)]:text-2xl font-display font-extrabold text-white tracking-tight leading-tight drop-shadow-md">
                   {sequence.headline}
                 </h1>
-                <p className="text-slate-300 text-sm sm:text-base md:text-lg leading-relaxed max-w-xl">
+                <p className="text-slate-300 text-sm sm:text-base md:text-lg leading-relaxed max-w-xl [@media(max-height:500px)]:hidden">
                   {sequence.subhead}
                 </p>
               </div>
@@ -138,23 +161,23 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   if (sequence.layout === 'split-right') {
     return (
       <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy`}>
-        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex items-center overflow-hidden pt-[76px] pb-3 sm:pt-20 sm:pb-6 lg:pt-20 lg:pb-8 px-4 sm:px-6 lg:px-8 xl:px-12">
-          <div className="max-w-[1680px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 lg:gap-10 xl:gap-12 items-center">
+        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex items-center overflow-hidden pt-[76px] pb-3 sm:pt-20 sm:pb-6 lg:pt-20 lg:pb-8 [@media(max-height:520px)]:pt-16 [@media(max-height:520px)]:pb-2 px-4 sm:px-6 lg:px-8 xl:px-12">
+          <div className="max-w-[1680px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 [@media(max-height:520px)]:grid-cols-12 gap-3 sm:gap-5 lg:gap-10 xl:gap-12 [@media(max-height:520px)]:gap-4 items-center">
             {/* Left Editorial Copy Panel */}
-            <div className="lg:col-span-5 space-y-2 sm:space-y-3.5 lg:space-y-4 xl:space-y-5">
+            <div className="lg:col-span-5 [@media(max-height:520px)]:col-span-5 space-y-2 sm:space-y-3.5 lg:space-y-4 xl:space-y-5">
               <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-buildright-bronze/15 border border-buildright-bronze/30 text-buildright-champagne text-[11px] sm:text-xs font-mono uppercase tracking-wider">
                 <HardHat size={13} className="text-buildright-bronze shrink-0" />
                 <span>Act II • Structural Groundworks</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-display font-bold text-white tracking-tight leading-tight">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl [@media(max-height:520px)]:text-xl font-display font-bold text-white tracking-tight leading-tight">
                 {sequence.headline}
               </h2>
-              <p className="text-slate-300 text-xs sm:text-sm lg:text-base leading-relaxed line-clamp-2 sm:line-clamp-none">
+              <p className="text-slate-300 text-xs sm:text-sm lg:text-base leading-relaxed line-clamp-2 sm:line-clamp-none [@media(max-height:520px)]:hidden">
                 {sequence.subhead}
               </p>
 
-              {/* Technical Feature Points (compact 2-col on narrow mobile, full stack on desktop) */}
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 sm:gap-3 pt-0.5 sm:pt-1">
+              {/* Technical Feature Points (compact 2-col on mobile, full stack on desktop) */}
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 sm:gap-3 pt-0.5 sm:pt-1 [@media(max-height:520px)]:hidden">
                 <div className="flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 xl:p-4 rounded-xl glass-card border border-buildright-bronze/20">
                   <div className="p-1.5 sm:p-2 rounded-lg bg-buildright-bronze/20 text-buildright-champagne shrink-0 mt-0.5">
                     <Layers size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -188,10 +211,12 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
             </div>
 
             {/* Right Video Canvas */}
-            <div className="lg:col-span-7 h-[32vh] min-h-[200px] sm:h-[40vh] lg:h-[64vh] xl:h-[70vh] rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/25 relative">
+            <div className="lg:col-span-7 [@media(max-height:520px)]:col-span-7 h-[32vh] min-h-[200px] sm:h-[40vh] lg:h-[64vh] xl:h-[70vh] [@media(max-height:520px)]:h-[64vh] [@media(max-height:520px)]:min-h-[160px] rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/25 relative">
               <FrameSequencePlayer
                 sequence={sequence}
-                progress={scrollProgress}
+                progressRef={progressRef}
+                registerWakeup={registerWakeup}
+                nextSequenceId={nextSequenceId}
                 onFrameChange={handleFrameChange}
                 className="w-full h-full"
               />
@@ -212,23 +237,25 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   if (sequence.layout === 'full-bleed') {
     return (
       <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy w-full`}>
-        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex flex-col justify-center items-center overflow-hidden pt-[76px] pb-4 sm:pt-20 sm:pb-6 px-4 sm:px-6 lg:px-8">
+        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex flex-col justify-center items-center overflow-hidden pt-[76px] pb-4 sm:pt-20 sm:pb-6 [@media(max-height:520px)]:pt-16 [@media(max-height:520px)]:pb-2 px-4 sm:px-6 lg:px-8">
           {/* Chapter Header Above Video */}
-          <div className="text-center mb-2 sm:mb-3 max-w-2xl px-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-[11px] sm:text-xs font-mono uppercase tracking-wider sm:tracking-widest backdrop-blur-md">
+          <div className="text-center mb-2 sm:mb-3 [@media(max-height:520px)]:mb-1 max-w-2xl px-2">
+            <div className="[@media(max-height:520px)]:hidden inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-[11px] sm:text-xs font-mono uppercase tracking-wider sm:tracking-widest backdrop-blur-md">
               <Building2 size={13} className="text-buildright-bronze shrink-0" />
               <span>Act III • Signature Superstructure Timelapse</span>
             </div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-white mt-1.5 tracking-tight drop-shadow-md">
+            <h2 className="text-xl sm:text-2xl md:text-3xl [@media(max-height:520px)]:text-lg font-display font-bold text-white mt-1.5 [@media(max-height:520px)]:mt-0 tracking-tight drop-shadow-md">
               {sequence.headline}
             </h2>
           </div>
 
           {/* Individual Cinematic Media Container (Contained Sizing Only) */}
-          <div className="relative w-full max-w-4xl h-[36vh] min-h-[200px] sm:h-[44vh] max-h-[400px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
+          <div className="relative w-full max-w-4xl h-[36vh] min-h-[200px] sm:h-[44vh] max-h-[400px] [@media(max-height:520px)]:h-[44vh] [@media(max-height:520px)]:min-h-[140px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
             <FrameSequencePlayer
               sequence={sequence}
-              progress={scrollProgress}
+              progressRef={progressRef}
+              registerWakeup={registerWakeup}
+              nextSequenceId={nextSequenceId}
               onFrameChange={handleFrameChange}
               className="w-full h-full"
             />
@@ -241,21 +268,21 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
           </div>
 
           {/* Milestone Information Below Video (Responsive Card) */}
-          <div className="mt-2.5 sm:mt-3 w-full max-w-4xl lg:max-w-5xl px-0 sm:px-0">
-            <div className="glass-panel p-3.5 sm:p-4 rounded-xl border border-buildright-bronze/30 shadow-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="mt-2.5 sm:mt-3 [@media(max-height:520px)]:mt-1.5 w-full max-w-4xl lg:max-w-5xl">
+            <div className="glass-panel p-3.5 sm:p-4 [@media(max-height:520px)]:p-2.5 rounded-xl border border-buildright-bronze/30 shadow-glass flex flex-col sm:flex-row [@media(max-height:520px)]:flex-row items-start sm:items-center [@media(max-height:520px)]:items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <div className="text-[11px] sm:text-xs font-mono text-buildright-champagne uppercase tracking-wider flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-buildright-gold animate-pulse shrink-0" />
                   <span>
-                    {scrollProgress < 0.35 && 'Phase 1: Sub-Podium & Lower Fluted Slabs'}
-                    {scrollProgress >= 0.35 && scrollProgress < 0.75 && 'Phase 2: Core Climbing & 42-Storey Concrete Frame'}
-                    {scrollProgress >= 0.75 && 'Phase 3: Curved Bronze Fins & Sculptural Crown'}
+                    {phaseIndex === 0 && 'Phase 1: Sub-Podium & Lower Fluted Slabs'}
+                    {phaseIndex === 1 && 'Phase 2: Core Climbing & 42-Storey Concrete Frame'}
+                    {phaseIndex === 2 && 'Phase 3: Curved Bronze Fins & Sculptural Crown'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  {scrollProgress < 0.35 && 'Three synchronized tower cranes coordinate vertical transport of precast modules and structural steel.'}
-                  {scrollProgress >= 0.35 && scrollProgress < 0.75 && 'Post-tensioned curved floor plates assembled with millimeter precision above the Thames.'}
-                  {scrollProgress >= 0.75 && 'Curved acoustic double-glazed curtain walling and champagne gold architectural ribs installed.'}
+                <p className="text-xs text-slate-300 [@media(max-height:520px)]:hidden">
+                  {phaseIndex === 0 && 'Three synchronized tower cranes coordinate vertical transport of precast modules and structural steel.'}
+                  {phaseIndex === 1 && 'Post-tensioned curved floor plates assembled with millimeter precision above the Thames.'}
+                  {phaseIndex === 2 && 'Curved acoustic double-glazed curtain walling and champagne gold architectural ribs installed.'}
                 </p>
               </div>
 
@@ -279,23 +306,25 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
   if (sequence.layout === 'expand-fullscreen') {
     return (
       <div ref={containerRef} className={`relative ${sceneConfig.scrollDistanceVh} bg-buildright-navy w-full`}>
-        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex flex-col justify-center items-center overflow-hidden pt-[76px] pb-4 sm:pt-20 sm:pb-6 px-4 sm:px-6 lg:px-8">
+        <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full flex flex-col justify-center items-center overflow-hidden pt-[76px] pb-4 sm:pt-20 sm:pb-6 [@media(max-height:520px)]:pt-16 [@media(max-height:520px)]:pb-2 px-4 sm:px-6 lg:px-8">
           {/* Chapter Header Above Video */}
-          <div className="text-center mb-2 sm:mb-3 max-w-2xl px-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-[11px] sm:text-xs font-mono uppercase tracking-wider sm:tracking-widest backdrop-blur-md">
+          <div className="text-center mb-2 sm:mb-3 [@media(max-height:520px)]:mb-1 max-w-2xl px-2">
+            <div className="[@media(max-height:520px)]:hidden inline-flex items-center gap-2 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-buildright-champagne text-[11px] sm:text-xs font-mono uppercase tracking-wider sm:tracking-widest backdrop-blur-md">
               <Sparkles size={13} className="text-buildright-gold shrink-0" />
               <span>Act IV • Architectural Legacy & Handover</span>
             </div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-white mt-1.5 tracking-tight drop-shadow-md">
+            <h2 className="text-xl sm:text-2xl md:text-3xl [@media(max-height:520px)]:text-lg font-display font-bold text-white mt-1.5 [@media(max-height:520px)]:mt-0 tracking-tight drop-shadow-md">
               {sequence.headline}
             </h2>
           </div>
 
           {/* Individual Cinematic Media Container (Contained Sizing Only) */}
-          <div className="relative w-full max-w-4xl h-[34vh] min-h-[190px] sm:h-[44vh] max-h-[400px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
+          <div className="relative w-full max-w-4xl h-[34vh] min-h-[190px] sm:h-[44vh] max-h-[400px] [@media(max-height:520px)]:h-[44vh] [@media(max-height:520px)]:min-h-[140px] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-buildright-bronze/40">
             <FrameSequencePlayer
               sequence={sequence}
-              progress={scrollProgress}
+              progressRef={progressRef}
+              registerWakeup={registerWakeup}
+              nextSequenceId={nextSequenceId}
               onFrameChange={handleFrameChange}
               className="w-full h-full"
             />
@@ -308,11 +337,11 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
           </div>
 
           {/* Specification Callouts & CTA Below Video (Responsive Card) */}
-          <div className="mt-2.5 sm:mt-3 w-full max-w-4xl lg:max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-slate-300 max-w-md hidden sm:block">
+          <div className="mt-2.5 sm:mt-3 [@media(max-height:520px)]:mt-1.5 w-full max-w-4xl lg:max-w-5xl flex flex-col sm:flex-row [@media(max-height:520px)]:flex-row items-center justify-between gap-3">
+            <p className="text-xs text-slate-300 max-w-md hidden sm:block [@media(max-height:520px)]:hidden">
               {sequence.subhead}
             </p>
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto">
+            <div className="flex flex-wrap sm:flex-nowrap [@media(max-height:520px)]:flex-nowrap items-center justify-center sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto">
               <div className="px-3 sm:px-3.5 py-1.5 rounded-lg glass-panel border border-buildright-bronze/30 text-center flex-1 sm:flex-initial sm:min-w-[95px]">
                 <div className="text-sm font-bold font-display text-buildright-champagne">42 Storeys</div>
                 <div className="text-[9px] font-mono text-slate-400 uppercase">River Profile</div>
@@ -323,7 +352,7 @@ export const ScrollFilmChapter: React.FC<ScrollFilmChapterProps> = ({ sequence }
               </div>
               <Link
                 to="/contact"
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-buildright-bronze hover:bg-buildright-bronzeLight text-white font-medium text-xs transition-all shadow-glow-bronze flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="w-full sm:w-auto [@media(max-height:520px)]:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-buildright-bronze hover:bg-buildright-bronzeLight text-white font-medium text-xs transition-all shadow-glow-bronze flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <span>Commission BuildRight</span>
                 <ArrowRight size={13} />

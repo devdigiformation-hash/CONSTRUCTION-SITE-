@@ -1,6 +1,12 @@
-const fs = require('fs');
-const path = require('path');
-const { exec } = require('child_process');
+import fs from 'fs';
+import path from 'path';
+import { execFile } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const ASSET_VERSION = 'br2';
 
 const SEQUENCE_CONFIG = [
   {
@@ -57,16 +63,15 @@ function naturalSort(a, b) {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 }
 
-function runCommand(cmd) {
+function runFfmpeg(args) {
   return new Promise((resolve, reject) => {
-    exec(cmd, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile('ffmpeg', args, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
       if (err) reject(err);
       else resolve(stdout);
     });
   });
 }
 
-// Parallel worker pool to maximize CPU cores during ffmpeg conversion
 async function processInParallel(items, concurrency, fn) {
   const results = [];
   let index = 0;
@@ -84,7 +89,9 @@ async function processInParallel(items, concurrency, fn) {
 }
 
 async function main() {
-  console.log('=== BUILDRIGHT FRAME INGESTION & OPTIMIZATION PIPELINE ===');
+  const force = process.argv.includes('--force');
+  console.log(`=== BUILDRIGHT MULTI-TIER FRAME INGESTION PIPELINE (force=${force}) ===`);
+
   const baseDir = path.resolve(__dirname, '..');
   const publicDir = path.join(baseDir, 'public');
   const sequencesDir = path.join(publicDir, 'sequences');
@@ -93,7 +100,6 @@ async function main() {
   fs.mkdirSync(sequencesDir, { recursive: true });
   fs.mkdirSync(srcDataDir, { recursive: true });
 
-  // 1. Process Logo
   const logoSrc = path.join(baseDir, 'WhatsApp Image 2026-11-04 at 11.36.00 AM (1).jpeg');
   if (fs.existsSync(logoSrc)) {
     fs.copyFileSync(logoSrc, path.join(publicDir, 'logo.jpg'));
@@ -101,32 +107,55 @@ async function main() {
   }
 
   const manifest = [];
-  const concurrency = 8; // 8 parallel ffmpeg workers
+  const concurrency = 8;
 
   for (const seq of SEQUENCE_CONFIG) {
     console.log(`\nProcessing Sequence [${seq.id}] - ${seq.title}...`);
     const seqFolder = path.join(sequencesDir, seq.id);
     const optFolder = path.join(seqFolder, 'optimized');
+    const mobFolder = path.join(seqFolder, 'mobile');
     fs.mkdirSync(optFolder, { recursive: true });
+    fs.mkdirSync(mobFolder, { recursive: true });
 
     const rawDir = path.join(baseDir, seq.sourceDir);
-    let files = fs.readdirSync(rawDir).filter(f => f.toLowerCase().endsWith('.jpg') || f.toLowerCase().endsWith('.jpeg'));
-    files.sort(naturalSort);
+    const files = fs
+      .readdirSync(rawDir)
+      .filter((f) => f.toLowerCase().endsWith('.jpg') || f.toLowerCase().endsWith('.jpeg'))
+      .sort(naturalSort);
 
-    console.log(`Found ${files.length} source frames in ${seq.sourceDir}/. Converting to WebP in parallel...`);
+    console.log(`Found ${files.length} source frames in ${seq.sourceDir}/. Encoding desktop (1440w) + mobile (960w) WebP...`);
 
-    const optimizedUrls = await processInParallel(files, concurrency, async (file, idx) => {
+    const frameResults = await processInParallel(files, concurrency, async (file, idx) => {
       const srcFile = path.join(rawDir, file);
       const outName = `frame_${String(idx + 1).padStart(3, '0')}.webp`;
-      const destFile = path.join(optFolder, outName);
+      const destDesktop = path.join(optFolder, outName);
+      const destMobile = path.join(mobFolder, outName);
 
-      if (!fs.existsSync(destFile)) {
-        await runCommand(`ffmpeg -y -i "${srcFile}" -vf "scale=1920:-2" -c:v libwebp -quality 82 "${destFile}"`);
+      if (force || !fs.existsSync(destDesktop)) {
+        await runFfmpeg([
+          '-y', '-loglevel', 'error', '-i', srcFile,
+          '-vf', 'scale=1440:-2:flags=lanczos',
+          '-c:v', 'libwebp', '-quality', '75', '-compression_level', '6',
+          destDesktop
+        ]);
       }
-      return `/sequences/${seq.id}/optimized/${outName}`;
+
+      if (force || !fs.existsSync(destMobile)) {
+        await runFfmpeg([
+          '-y', '-loglevel', 'error', '-i', srcFile,
+          '-vf', 'scale=960:-2:flags=lanczos',
+          '-c:v', 'libwebp', '-quality', '72', '-compression_level', '6',
+          destMobile
+        ]);
+      }
+
+      return {
+        desktop: `/sequences/${seq.id}/optimized/${outName}?v=${ASSET_VERSION}`,
+        mobile: `/sequences/${seq.id}/mobile/${outName}?v=${ASSET_VERSION}`
+      };
     });
 
-    // Copy first frame as poster
+    // Keep poster.webp synchronized with frame_001, while manifest points poster directly to frame_001 to avoid duplicate HTTP requests
     const posterDest = path.join(seqFolder, 'poster.webp');
     fs.copyFileSync(path.join(optFolder, 'frame_001.webp'), posterDest);
 
@@ -145,18 +174,20 @@ async function main() {
       routeStage: seq.routeStage,
       frameCount: files.length,
       originalResolution: { width: 3840, height: 2160 },
-      optimizedResolution: { width: 1920, height: 1080 },
+      optimizedResolution: { width: 1440, height: 810 },
+      mobileResolution: { width: 960, height: 540 },
       fps: Number(calculatedFps.toFixed(2)),
       durationSeconds: seq.videoDuration,
-      poster: `/sequences/${seq.id}/poster.webp`,
-      frames: optimizedUrls,
+      poster: frameResults[0].desktop,
+      mobilePoster: frameResults[0].mobile,
+      frames: frameResults.map((r) => r.desktop),
+      mobileFrames: frameResults.map((r) => r.mobile),
       originalFrameTemplate: `/${seq.sourceDir}/${seq.sourceDir}_{index}.jpg`
     });
 
-    console.log(`✓ [${seq.id}] complete: ${files.length} frames optimized to WebP.`);
+    console.log(`✓ [${seq.id}] complete: ${files.length} desktop + ${files.length} mobile WebP frames.`);
   }
 
-  // Write manifests
   const manifestPath = path.join(publicDir, 'sequences-manifest.json');
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
   console.log(`\n✓ Manifest written to ${manifestPath}`);
@@ -165,15 +196,13 @@ async function main() {
   fs.writeFileSync(srcManifestPath, JSON.stringify(manifest, null, 2));
   console.log(`✓ Manifest copied to ${srcManifestPath}`);
 
-  // Also write sequences.ts
   const tsContent = `import { SequenceManifest } from '../types/sequence';\nimport sequenceData from './sequences.json';\n\nexport const sequences: SequenceManifest[] = sequenceData as SequenceManifest[];\n`;
   fs.writeFileSync(path.join(srcDataDir, 'sequences.ts'), tsContent);
-  console.log(`✓ Type export written to src/data/sequences.ts`);
-
+  console.log('✓ Type export written to src/data/sequences.ts');
   console.log('\n=== ALL SEQUENCES SUCCESSFULLY INGESTED & OPTIMIZED! ===\n');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Pipeline error:', err);
   process.exit(1);
 });

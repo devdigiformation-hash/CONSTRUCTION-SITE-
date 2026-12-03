@@ -86,9 +86,19 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="font-semibold text-white">Telephone Inquiries</div>
-                    <div className="text-slate-400 text-xs mt-0.5">
-                      +44 (0)20 7946 0892 (Switchboard)<br />
-                      +44 (0)20 7946 0893 (Commercial Estimating)
+                    <div className="text-slate-400 text-xs mt-0.5 space-y-0.5">
+                      <div>
+                        <a href="tel:+442079460892" className="hover:text-buildright-champagne transition-colors">
+                          +44 (0)20 7946 0892
+                        </a>{' '}
+                        (Switchboard)
+                      </div>
+                      <div>
+                        <a href="tel:+442079460893" className="hover:text-buildright-champagne transition-colors">
+                          +44 (0)20 7946 0893
+                        </a>{' '}
+                        (Commercial Estimating)
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -99,9 +109,17 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="font-semibold text-white">Direct Tender Submissions</div>
-                    <div className="text-slate-400 text-xs mt-0.5">
-                      tenders@buildright.co.uk<br />
-                      commercial@buildright.co.uk
+                    <div className="text-slate-400 text-xs mt-0.5 space-y-0.5">
+                      <div>
+                        <a href="mailto:tenders@buildright.co.uk" className="hover:text-buildright-champagne transition-colors">
+                          tenders@buildright.co.uk
+                        </a>
+                      </div>
+                      <div>
+                        <a href="mailto:commercial@buildright.co.uk" className="hover:text-buildright-champagne transition-colors">
+                          commercial@buildright.co.uk
+                        </a>
+                      </div>
                     </div>
                   </div>
                 </div>

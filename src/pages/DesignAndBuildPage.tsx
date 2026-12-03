@@ -59,7 +59,7 @@ export const DesignAndBuildPage: React.FC = () => {
 
           <div className="lg:col-span-5 h-80 sm:h-96 rounded-3xl overflow-hidden border border-buildright-bronze/30 shadow-2xl relative">
             <img
-              src="/sequences/seq-03/optimized/frame_018.webp?v=br1"
+              src="/sequences/seq-03/optimized/frame_018.webp?v=br2"
               alt="BuildRight Design and Build Superstructure Model"
               className="w-full h-full object-cover"
             />

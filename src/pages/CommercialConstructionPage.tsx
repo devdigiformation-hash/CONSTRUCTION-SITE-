@@ -59,7 +59,7 @@ export const CommercialConstructionPage: React.FC = () => {
 
           <div className="lg:col-span-5 h-80 sm:h-96 rounded-3xl overflow-hidden border border-buildright-bronze/30 shadow-2xl relative">
             <img
-              src="/sequences/seq-02/optimized/frame_040.webp?v=br1"
+              src="/sequences/seq-02/optimized/frame_040.webp?v=br2"
               alt="BuildRight Commercial Foundation and Concrete Pumping"
               className="w-full h-full object-cover"
             />

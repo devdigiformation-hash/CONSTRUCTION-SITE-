@@ -146,11 +146,15 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <Phone size={14} className="text-buildright-bronze shrink-0" />
-                <span>+44 (0)20 7946 0892</span>
+                <a href="tel:+442079460892" className="hover:text-buildright-champagne transition-colors">
+                  +44 (0)20 7946 0892
+                </a>
               </div>
               <div className="flex items-center gap-2">
                 <Mail size={14} className="text-buildright-bronze shrink-0" />
-                <span>tenders@buildright.co.uk</span>
+                <a href="mailto:tenders@buildright.co.uk" className="hover:text-buildright-champagne transition-colors">
+                  tenders@buildright.co.uk
+                </a>
               </div>
             </div>
             <div className="pt-2">

@@ -271,8 +271,10 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-3xl glass-panel p-6 sm:p-10 border border-buildright-bronze/30">
             <div className="lg:col-span-7 h-72 sm:h-96 rounded-2xl overflow-hidden border border-white/10 relative">
               <img
-                src="/sequences/seq-04/optimized/frame_045.webp?v=br1"
+                src="/sequences/seq-04/optimized/frame_045.webp?v=br2"
                 alt="BuildRight Tower London"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-buildright-midnight/80 border border-buildright-bronze/40 text-[10px] font-mono text-buildright-champagne">
