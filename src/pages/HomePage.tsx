@@ -1,6 +1,6 @@
 import React from 'react';
 import { sequences } from '../data/sequences';
-import { ScrollFilmChapter } from '../components/cinematic/ScrollFilmChapter';
+import { CinematicVideoChapter } from '../components/cinematic/CinematicVideoChapter';
 import { ServiceCard } from '../components/services/ServiceCard';
 import { Building2, HardHat, Wrench, ShieldCheck, CheckCircle2, ArrowRight, Compass, Ruler, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -16,7 +16,7 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           1. ACT I: HERO FILM CHAPTER — THE VISION BEGINS
          ------------------------------------------------------------- */}
-      <ScrollFilmChapter sequence={seq01} index={0} />
+      <CinematicVideoChapter sequence={seq01} />
 
       {/* -------------------------------------------------------------
           2. BRITISH CREDIBILITY & ENGINEERING CAPABILITY METRICS
@@ -63,12 +63,12 @@ export const HomePage: React.FC = () => {
       {/* -------------------------------------------------------------
           3. ACT II: SPLIT FILM CHAPTER — ENGINEERING THE FOUNDATION
          ------------------------------------------------------------- */}
-      <ScrollFilmChapter sequence={seq02} index={1} />
+      <CinematicVideoChapter sequence={seq02} />
 
       {/* -------------------------------------------------------------
           4. ACT III: SIGNATURE TIMELAPSE SEQUENCE — FROM BLUEPRINT TO SKYLINE
          ------------------------------------------------------------- */}
-      <ScrollFilmChapter sequence={seq03} index={2} />
+      <CinematicVideoChapter sequence={seq03} />
 
       {/* -------------------------------------------------------------
           5. THREE MANDATORY CORE SERVICE MODULES (GLASS CARDS)
@@ -238,9 +238,9 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* -------------------------------------------------------------
-          7. ACT IV: EXPANDING FULLSCREEN DRONE FINALE — WE SHAPE TOMORROW
+          7. ACT IV: ARCHITECTURAL LEGACY & DRONE FINALE — WE SHAPE TOMORROW
          ------------------------------------------------------------- */}
-      <ScrollFilmChapter sequence={seq04} index={3} />
+      <CinematicVideoChapter sequence={seq04} />
 
       {/* -------------------------------------------------------------
           8. LANDMARK PORTFOLIO HIGHLIGHT (HONEST SHOWCASE)

@@ -9,7 +9,7 @@
     "videoSource": "1.mp4",
     "videoDuration": 9.963,
     "layout": "hero-morph",
-    "routeStage": "Thames Riverside Site • London SE1",
+    "routeStage": "Thames Riverside Site \u2022 London SE1",
     "frameCount": 60,
     "originalResolution": {
       "width": 3840,
@@ -151,7 +151,9 @@
       "/sequences/seq-01/mobile/frame_059.webp?v=br2",
       "/sequences/seq-01/mobile/frame_060.webp?v=br2"
     ],
-    "originalFrameTemplate": "/1/1_{index}.jpg"
+    "originalFrameTemplate": "/1/1_{index}.jpg",
+    "videoDesktop": "/videos/seq-01.mp4?v=br3",
+    "videoMobile": "/videos/seq-01-mobile.mp4?v=br3"
   },
   {
     "id": "seq-02",
@@ -163,7 +165,7 @@
     "videoSource": "2.mp4",
     "videoDuration": 9.963,
     "layout": "split-right",
-    "routeStage": "Sub-structure Groundworks • Foundation Engineering",
+    "routeStage": "Sub-structure Groundworks \u2022 Foundation Engineering",
     "frameCount": 60,
     "originalResolution": {
       "width": 3840,
@@ -305,7 +307,9 @@
       "/sequences/seq-02/mobile/frame_059.webp?v=br2",
       "/sequences/seq-02/mobile/frame_060.webp?v=br2"
     ],
-    "originalFrameTemplate": "/2/2_{index}.jpg"
+    "originalFrameTemplate": "/2/2_{index}.jpg",
+    "videoDesktop": "/videos/seq-02.mp4?v=br3",
+    "videoMobile": "/videos/seq-02-mobile.mp4?v=br3"
   },
   {
     "id": "seq-03",
@@ -317,7 +321,7 @@
     "videoSource": "3.mp4",
     "videoDuration": 4.529,
     "layout": "full-bleed",
-    "routeStage": "Superstructure Timelapse • Floor 01 to Crown",
+    "routeStage": "Superstructure Timelapse \u2022 Floor 01 to Crown",
     "frameCount": 28,
     "originalResolution": {
       "width": 3840,
@@ -395,19 +399,21 @@
       "/sequences/seq-03/mobile/frame_027.webp?v=br2",
       "/sequences/seq-03/mobile/frame_028.webp?v=br2"
     ],
-    "originalFrameTemplate": "/3/3_{index}.jpg"
+    "originalFrameTemplate": "/3/3_{index}.jpg",
+    "videoDesktop": "/videos/seq-03.mp4?v=br3",
+    "videoMobile": "/videos/seq-03-mobile.mp4?v=br3"
   },
   {
     "id": "seq-04",
     "sequenceNumber": 4,
     "title": "We Shape Tomorrow",
-    "headline": "We Don’t Just Build. We Shape Tomorrow.",
-    "subhead": "Ascending 360° drone panorama revealing the finished curved glass & champagne bronze tower, illuminated landscaped podium, and Thames riverfront.",
+    "headline": "We Don\u2019t Just Build. We Shape Tomorrow.",
+    "subhead": "Ascending 360\u00b0 drone panorama revealing the finished curved glass & champagne bronze tower, illuminated landscaped podium, and Thames riverfront.",
     "sourceDir": "4",
     "videoSource": "4.mp4",
     "videoDuration": 9.963,
     "layout": "expand-fullscreen",
-    "routeStage": "Architectural Handover • London Landmark",
+    "routeStage": "Architectural Handover \u2022 London Landmark",
     "frameCount": 60,
     "originalResolution": {
       "width": 3840,
@@ -549,6 +555,8 @@
       "/sequences/seq-04/mobile/frame_059.webp?v=br2",
       "/sequences/seq-04/mobile/frame_060.webp?v=br2"
     ],
-    "originalFrameTemplate": "/4/4_{index}.jpg"
+    "originalFrameTemplate": "/4/4_{index}.jpg",
+    "videoDesktop": "/videos/seq-04.mp4?v=br3",
+    "videoMobile": "/videos/seq-04-mobile.mp4?v=br3"
   }
 ]
